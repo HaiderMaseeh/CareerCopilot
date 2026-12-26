@@ -1,6 +1,8 @@
 import pdfplumber
 from groq import Groq
 import json
+from langsmith import traceable
+
 from dotenv import load_dotenv
 import os
 load_dotenv()
@@ -10,7 +12,7 @@ client = Groq(
     api_key=os.getenv("Resume_parser"),
 )
 
-
+@traceable
 def extract_text_from_pdf(pdf_path):
     text = ""
     with pdfplumber.open(pdf_path) as pdf:
@@ -19,7 +21,7 @@ def extract_text_from_pdf(pdf_path):
             if page_text:
                 text += page_text + "\n"
     return text
-
+@traceable
 def parse_resume_with_groq(pdf_path):
     text = extract_text_from_pdf(pdf_path)
 

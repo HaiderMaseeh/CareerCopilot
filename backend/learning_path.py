@@ -1,5 +1,6 @@
 from groq import Groq
 import json
+from langsmith import traceable
 
 from dotenv import load_dotenv
 import os
@@ -11,7 +12,7 @@ client = Groq(
     api_key=os.getenv("learning_path"),
 )
 
-
+@traceable
 def generate_assessment_questions(
     role,
     analysis
@@ -101,7 +102,7 @@ def collect_assessment_answers(
         answers[question] = answer
 
     return answers
-
+@traceable
 def generate_learning_path(
     role,
     analysis,

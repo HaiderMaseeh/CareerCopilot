@@ -1,5 +1,6 @@
 from groq import Groq
 import json
+from langsmith import traceable
 
 import os
 from dotenv import load_dotenv
@@ -9,7 +10,7 @@ client = Groq(
     api_key=os.getenv("Skill_Analyzer"),
 )
 
-
+@traceable
 def analyze_skills_with_groq(role, data):
     skills = data.get("skills", [])
 

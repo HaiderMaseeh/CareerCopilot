@@ -2,7 +2,7 @@ from groq import Groq
 import json
 import os
 from dotenv import load_dotenv
-
+from langsmith import traceable
 load_dotenv()
 client = Groq(
     api_key=os.getenv("Interview_agent"),
@@ -38,7 +38,7 @@ def create_interview_state(role, analysis):
         "history": []
     }
 
-
+@traceable
 def evaluate_answer(question, answer):
 
     prompt = f"""
@@ -138,7 +138,7 @@ def decide_next_step(state, evaluation):
 
         return "next_topic"
 
-
+@traceable
 def generate_question(state, action="new"):
 
     history = state["history"][-3:]
@@ -212,7 +212,7 @@ def update_state(
 
     return state
 
-
+@traceable
 def generate_report(state):
 
     prompt = f"""
