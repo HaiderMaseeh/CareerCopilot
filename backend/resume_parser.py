@@ -90,6 +90,7 @@ Extract:
 - projects
 
 Rules:
+- In skills, include every skill or tool mentioned anywhere in the resume, including project descriptions.
 - Calculate total professional experience in years.
 - If no professional experience exists, return 0.
 -For each project:

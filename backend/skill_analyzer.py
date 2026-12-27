@@ -113,6 +113,7 @@ Return ONLY valid JSON.
 """
             }
         ],
+        temperature=0, 
         response_format={
             "type": "json_schema",
             "json_schema": {
