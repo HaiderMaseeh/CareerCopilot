@@ -1,103 +1,69 @@
 # CareerCopilot
 
-CareerCopilot is an AI-powered career assistant that helps users identify skill gaps, build personalized learning paths, and practice mock interviews — all from a single interface. It was built using LangGraph for multi-agent orchestration and Groq as the LLM backend, with a FastAPI server on the backend and a dark-mode HTML/CSS/JS frontend.
+An AI career assistant: upload a resume, see your skill gaps, get a learning path, or practise a mock interview.
 
-Live demo: [career-copilot-five-red.vercel.app](https://career-copilot-five-red.vercel.app)
+**[Live demo](https://career-copilot-five-red.vercel.app)** (the first request may be slow while the server wakes)
 
----
+## Features
 
-## What it does
+- **Resume analysis:** extracts skills and projects from a PDF and compares them with a target role.
+- **Learning path:** asks self-assessment questions, then builds a roadmap for the gaps.
+- **Mock interview:** 10 adaptive questions with scoring and a final report.
 
-The app takes a user's resume as input and routes them into one of two flows depending on their goal:
+## Evaluation
 
-**Learning Path** — The agent analyzes the resume, generates a skill assessment to understand where the user currently stands, collects their answers, then produces a structured learning roadmap tailored to the gaps it finds.
+| What was tested | Result | Test set |
+|---|---|---|
+| Skill-extraction F1 | **87.5% → 99.3%** | 16 synthetic resumes |
+| Interview answers scored in the expected range | **32/32** | 8 questions × 4 answer types, including prompt injection |
 
-**Mock Interview** — The agent creates a session-specific interview, asks questions one at a time, evaluates each answer, and at the end generates a performance report with feedback.
+Evals showed that skills mentioned only in project descriptions were being missed. One prompt change fixed this.
 
-Both flows run as stateful graphs using LangGraph, so each node has full access to the accumulated session state rather than relying on prompt chaining.
+The synthetic resumes are short and clean, so expect lower accuracy on real ones. `backend/eval.py` holds additional LangSmith evals for skill hallucination and interview scoring.
 
----
+## Observability
 
-## Agent Graph
+LLM calls are traced with LangSmith. Set the two `HIDE` variables below to keep resume content out of traces.
 
-The graph below shows how the two flows branch from a shared entry point and converge back at the end.
+## Tech stack
 
-![CareerCopilot Agent Graph](careercopilot_graph.png)
+Python, FastAPI, Groq, LangSmith, HTML/CSS/JavaScript, Render (backend), Vercel (frontend).
 
-The `skill_analysis` node acts as the router — it reads the resume and decides whether to send the user down the `learning` path or the `interview` path based on their input. From there, each branch runs independently until it hits `__end__`.
+`backend/graph.py` models the same flows as a LangGraph state graph. The web API currently calls the functions directly.
 
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Agent Framework | LangGraph |
-| LLM Provider | Groq  |
-| Backend | FastAPI (Python) |
-| Frontend | HTML, CSS, JavaScript |
-| Deployment | Render (backend), Vercel (frontend) |
-
-
-
-## Running Locally
-
-**Prerequisites:** Python 3.10+, a Groq API key
+## Run locally
 
 ```bash
-# Clone the repo
 git clone https://github.com/HaiderMaseeh/CareerCopilot.git
 cd CareerCopilot
+python3 -m venv venv && source venv/bin/activate
+pip install -r backend/requirements.txt
 ```
 
-**Backend**
+Create a `.env` file in the project root:
+
+```
+Resume_parser=your_groq_key
+Skill_Analyzer=your_groq_key
+learning_path=your_groq_key
+Interview_agent=your_groq_key
+
+# optional tracing
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=your_langsmith_key
+LANGSMITH_PROJECT=career-copilot
+LANGSMITH_HIDE_INPUTS=true
+LANGSMITH_HIDE_OUTPUTS=true
+# set LANGSMITH_ENDPOINT if your account is not in the default US region
+```
+
+Start the backend:
 
 ```bash
 cd backend
-pip install -r requirements.txt
-
-# Set your environment variable
-export GROQ_API_KEY=your_key_here
-
-uvicorn main:app --reload --port 8000
+python -m uvicorn api:app --reload
 ```
 
-**Frontend**
+For the frontend, set `const API` in `frontend/index.html` to `http://localhost:8000`, then run `python3 -m http.server 5500` inside `frontend`.
 
-The frontend is static. Open `frontend/index.html` directly in a browser, or serve it with any static server:
-
-```bash
-cd frontend
-python -m http.server 3000
-```
-
-Then go to `http://localhost:3000`.
-
----
-
-## How the Graph Works
-
-1. The user uploads or pastes their resume.
-2. The `resume` node extracts and structures the content.
-3. `skill_analysis` reads the resume and routes to either `learning` or `interview`.
-4. In the learning path: assessment questions are generated, answers are collected, and a learning path is produced and displayed.
-5. In the interview path: a session is created, questions are asked one at a time, answers are evaluated after each round, and the loop continues until the session ends with a final report.
-
-State is maintained across nodes using LangGraph's `StateGraph`, so each node can read and write to a shared state dict without needing to pass data manually between steps.
-
----
-
-## Environment Variables
-
-| Variable | Description |
-|---|---|
-| `GROQ_API_KEY` | Your Groq API key |
-| `FRONTEND_URL` | Allowed origin for CORS (set this to your Vercel URL in production) |
-
----
-
-## Author
-
-Haider Maseeh
-[haidermashee9@gmail.com](mailto:haidermashee9@gmail.com)  
-[github.com/HaiderMaseeh](https://github.com/HaiderMaseeh)
+![LangGraph flow](careercopilot_graph.png)
